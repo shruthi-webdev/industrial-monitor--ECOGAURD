@@ -66,6 +66,7 @@
             border: 1px solid var(--border-color);
             width: 400px;
             box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            transition: all 0.3s ease;
         }
 
         .login-title {
@@ -74,6 +75,23 @@
             color: var(--accent-blue);
             font-size: 1.8rem;
             font-weight: bold;
+        }
+
+        /* Auth Mode Toggle Buttons */
+        .auth-options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .form-container {
+            display: none; /* Hidden by default, shown via JS */
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         .form-group {
@@ -116,10 +134,39 @@
             font-size: 1rem;
             transition: background-color 0.3s;
             box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+            text-align: center;
         }
 
         .btn-primary:hover {
             background-color: #1d4ed8;
+        }
+
+        .btn-outline {
+            width: 100%;
+            padding: 12px;
+            background-color: transparent;
+            color: var(--accent-blue);
+            border: 2px solid var(--accent-blue);
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .btn-outline:hover {
+            background-color: #eff6ff;
+        }
+
+        .back-link {
+            text-align: center;
+            margin-top: 15px;
+            display: block;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            cursor: pointer;
+            text-decoration: underline;
         }
 
         /* --- App Layout --- */
@@ -456,15 +503,43 @@
             <div class="login-title">
                 <i class="fa-solid fa-industry"></i> EcoGuard
             </div>
-            <form id="login-form">
+            
+            <!-- 1. Selection Screen -->
+            <div id="auth-selection" class="auth-options">
+                <button class="btn-primary" onclick="showLogin()">Login to Account</button>
+                <button class="btn-outline" onclick="showSignup()">Create New Account</button>
+            </div>
+
+            <!-- 2. Login Form (Hidden) -->
+            <form id="login-form" class="form-container">
+                <h3 style="margin-bottom: 15px; color: var(--text-main); text-align: center;">Welcome Back</h3>
+                
                 <div class="form-group">
                     <label class="form-label">Full Name</label>
-                    <input type="text" id="user-name" class="form-input" placeholder="e.g. John Doe" required>
+                    <input type="text" id="login-name" class="form-input" placeholder="e.g. John Doe" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="login-password" class="form-input" placeholder="••••••••" required>
+                </div>
+
+                <button type="submit" class="btn-primary">Secure Login</button>
+                <span class="back-link" onclick="showSelection()">Back to Options</span>
+            </form>
+
+            <!-- 3. Signup Form (Hidden) -->
+            <form id="signup-form" class="form-container">
+                <h3 style="margin-bottom: 15px; color: var(--text-main); text-align: center;">Create Account</h3>
+                
+                <div class="form-group">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" id="signup-name" class="form-input" placeholder="e.g. John Doe" required>
                 </div>
                 
                 <div class="form-group">
                     <label class="form-label">Role</label>
-                    <select id="user-role" class="form-select">
+                    <select id="signup-role" class="form-select">
                         <option value="Worker">Industrial Worker</option>
                         <option value="Resident">Local Resident</option>
                     </select>
@@ -472,15 +547,21 @@
 
                 <div class="form-group">
                     <label class="form-label">Phone Number</label>
-                    <input type="tel" id="user-phone" class="form-input" placeholder="+1 234 567 8900" required>
+                    <input type="tel" id="signup-phone" class="form-input" placeholder="+1 234 567 8900" required>
                 </div>
 
                 <div class="form-group">
                     <label class="form-label">Emergency Contact</label>
-                    <input type="tel" id="user-emergency" class="form-input" placeholder="+1 987 654 3210" required>
+                    <input type="tel" id="signup-emergency" class="form-input" placeholder="+1 987 654 3210" required>
                 </div>
 
-                <button type="submit" class="btn-primary">Connect to Network</button>
+                <div class="form-group">
+                    <label class="form-label">Create Password</label>
+                    <input type="password" id="signup-password" class="form-input" placeholder="••••••••" required>
+                </div>
+
+                <button type="submit" class="btn-primary">Register Account</button>
+                <span class="back-link" onclick="showSelection()">Back to Options</span>
             </form>
         </div>
     </div>
@@ -500,6 +581,7 @@
                 <li><a href="#" onclick="showPage('analytics')" class="nav-link" id="nav-analytics"><i class="fa-solid fa-chart-line"></i> Analytics</a></li>
                 <li><a href="#" onclick="showPage('alerts')" class="nav-link" id="nav-alerts"><i class="fa-solid fa-triangle-exclamation"></i> Alerts & AI</a></li>
                 <li><a href="#" onclick="showPage('settings')" class="nav-link" id="nav-settings"><i class="fa-solid fa-gear"></i> Settings</a></li>
+                <li><a href="#" onclick="location.reload()" class="nav-link" style="color: var(--accent-red); margin-top: 20px;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
             </ul>
         </nav>
 
@@ -686,43 +768,97 @@
 
     <script>
         // --- DATA STORE ---
-        let userData = {
+        // Simulating a database in memory with a demo user
+        let registeredUsers = [
+            { name: "Admin", password: "123", role: "Senior Engineer", phone: "555-0199", emergency: "555-0100" }
+        ];
+
+        let currentUser = {
             name: '',
-            role: 'Worker',
+            role: '',
             phone: '',
             emergency: ''
         };
 
-        // --- LOGIN LOGIC ---
+        // --- AUTH NAVIGATION LOGIC ---
+        function showLogin() {
+            document.getElementById('auth-selection').style.display = 'none';
+            document.getElementById('signup-form').style.display = 'none';
+            document.getElementById('login-form').style.display = 'block';
+        }
+
+        function showSignup() {
+            document.getElementById('auth-selection').style.display = 'none';
+            document.getElementById('login-form').style.display = 'none';
+            document.getElementById('signup-form').style.display = 'block';
+        }
+
+        function showSelection() {
+            document.getElementById('login-form').style.display = 'none';
+            document.getElementById('signup-form').style.display = 'none';
+            document.getElementById('auth-selection').style.display = 'flex';
+        }
+
+        // --- LOGIN HANDLER ---
         document.getElementById('login-form').addEventListener('submit', function(e) {
             e.preventDefault();
             
-            // 1. Capture Data
-            userData.name = document.getElementById('user-name').value;
-            userData.role = document.getElementById('user-role').value;
-            userData.phone = document.getElementById('user-phone').value;
-            userData.emergency = document.getElementById('user-emergency').value;
+            const inputName = document.getElementById('login-name').value;
+            const inputPass = document.getElementById('login-password').value;
+            
+            // Validate against "database"
+            const user = registeredUsers.find(u => u.name === inputName && u.password === inputPass);
 
-            // 2. Update UI with Data
-            document.getElementById('display-name').textContent = userData.name;
-            document.getElementById('display-role').textContent = userData.role;
+            if (user) {
+                currentUser = user;
+                enterApp();
+            } else {
+                alert("Invalid Name or Password. Try 'Admin' and '123' or create a new account.");
+            }
+        });
+
+        // --- SIGNUP HANDLER ---
+        document.getElementById('signup-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Capture New Data including Password
+            const newUser = {
+                name: document.getElementById('signup-name').value,
+                role: document.getElementById('signup-role').value,
+                phone: document.getElementById('signup-phone').value,
+                emergency: document.getElementById('signup-emergency').value,
+                password: document.getElementById('signup-password').value
+            };
+
+            // Save to "Database"
+            registeredUsers.push(newUser);
+
+            alert("Account Created Successfully! Please login with your new credentials.");
+            showLogin(); // Redirect to login page
+        });
+
+        // --- COMMON APP ENTRY LOGIC ---
+        function enterApp() {
+            // 1. Update UI with Data
+            document.getElementById('display-name').textContent = currentUser.name;
+            document.getElementById('display-role').textContent = currentUser.role;
 
             // Pre-fill settings
-            document.getElementById('setting-phone').value = userData.phone;
-            document.getElementById('setting-emergency').value = userData.emergency;
+            document.getElementById('setting-phone').value = currentUser.phone;
+            document.getElementById('setting-emergency').value = currentUser.emergency;
 
-            // 3. Customize AI Text based on Role
+            // 2. Customize AI Text based on Role
             const aiText = document.getElementById('ai-text');
-            if(userData.role === 'Worker') {
+            if(currentUser.role === 'Worker' || currentUser.role === 'Senior Engineer') {
                 aiText.innerHTML = "High Noise Detected in Sector 4. <strong>Action:</strong> Please ensure ear protection is worn. Reduce machinery load if shifts exceed 4 hours.";
             } else {
                 aiText.innerHTML = "Air Quality dropping in industrial zone. <strong>Action:</strong> Close windows facing North. Avoid outdoor activities for the next 2 hours.";
             }
 
-            // 4. Hide Login, Show App
+            // 3. Hide Login, Show App
             document.getElementById('login-screen').style.display = 'none';
             document.getElementById('app-container').classList.add('active');
-        });
+        }
 
 
         // --- NAVIGATION LOGIC ---
