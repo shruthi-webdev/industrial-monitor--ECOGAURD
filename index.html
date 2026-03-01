@@ -1,764 +1,449 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EcoGuard Industrial Monitor</title>
-    <!-- FontAwesome for Icons -->
+    <title>EcoGuard — Smart Air & Noise Pollution Monitor</title>
+    <meta name="description"
+        content="EcoGuard Industrial Monitor — real-time air quality and noise pollution detection dashboard with AI-powered recommendations.">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Chart.js for Data Visualization -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    
-    <style>
-        :root {
-            /* Light Theme Palette */
-            --bg-body: #f4f6f8;       /* Light grey-blue background */
-            --bg-panel: #ffffff;      /* White panels */
-            --text-main: #2c3e50;     /* Dark slate text */
-            --text-muted: #7f8c8d;    /* Muted grey text */
-            
-            --accent-green: #10b981;  /* Emerald Green */
-            --accent-red: #ef4444;    /* Modern Red */
-            --accent-blue: #2563eb;   /* Royal Blue */
-            --accent-yellow: #f59e0b; /* Amber/Orange */
-            
-            --border-color: #e2e8f0;  /* Light border */
-            --sidebar-width: 250px;
-            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-
-        body {
-            background-color: var(--bg-body);
-            color: var(--text-main);
-            display: flex;
-            height: 100vh;
-            overflow: hidden;
-        }
-
-        /* --- Login Screen Styling --- */
-        .login-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(244, 246, 248, 0.95);
-            backdrop-filter: blur(5px);
-            z-index: 1000;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            flex-direction: column;
-        }
-
-        .login-box {
-            background-color: var(--bg-panel);
-            padding: 40px;
-            border-radius: 12px;
-            border: 1px solid var(--border-color);
-            width: 400px;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-            transition: all 0.3s ease;
-        }
-
-        .login-title {
-            text-align: center;
-            margin-bottom: 30px;
-            color: var(--accent-blue);
-            font-size: 1.8rem;
-            font-weight: bold;
-        }
-
-        /* Auth Mode Toggle Buttons */
-        .auth-options {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
-
-        .form-container {
-            display: none; /* Hidden by default, shown via JS */
-            animation: slideIn 0.3s ease;
-        }
-
-        @keyframes slideIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .form-group {
-            margin-bottom: 20px;
-        }
-
-        .form-label {
-            display: block;
-            margin-bottom: 8px;
-            color: var(--text-main);
-            font-weight: 500;
-            font-size: 0.9rem;
-        }
-
-        .form-input, .form-select {
-            width: 100%;
-            padding: 12px;
-            background-color: #fff;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            color: var(--text-main);
-            outline: none;
-            transition: border-color 0.3s, box-shadow 0.3s;
-        }
-
-        .form-input:focus, .form-select:focus {
-            border-color: var(--accent-blue);
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-        }
-
-        .btn-primary {
-            width: 100%;
-            padding: 12px;
-            background-color: var(--accent-blue);
-            color: white;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: 600;
-            font-size: 1rem;
-            transition: background-color 0.3s;
-            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
-            text-align: center;
-        }
-
-        .btn-primary:hover {
-            background-color: #1d4ed8;
-        }
-
-        .btn-outline {
-            width: 100%;
-            padding: 12px;
-            background-color: transparent;
-            color: var(--accent-blue);
-            border: 2px solid var(--accent-blue);
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: 600;
-            font-size: 1rem;
-            transition: all 0.3s;
-            text-align: center;
-        }
-
-        .btn-outline:hover {
-            background-color: #eff6ff;
-        }
-
-        .back-link {
-            text-align: center;
-            margin-top: 15px;
-            display: block;
-            color: var(--text-muted);
-            font-size: 0.9rem;
-            cursor: pointer;
-            text-decoration: underline;
-        }
-
-        /* --- App Layout --- */
-        .app-container {
-            display: flex;
-            width: 100%;
-            height: 100%;
-            opacity: 0; /* Hidden initially until login */
-            transition: opacity 0.5s ease;
-            pointer-events: none; /* Prevent clicks when hidden */
-        }
-        
-        .app-container.active {
-            opacity: 1;
-            pointer-events: all;
-        }
-
-        /* Sidebar Styling */
-        .sidebar {
-            width: var(--sidebar-width);
-            background-color: var(--bg-panel);
-            border-right: 1px solid var(--border-color);
-            display: flex;
-            flex-direction: column;
-            padding: 20px;
-            flex-shrink: 0;
-            box-shadow: 2px 0 5px rgba(0,0,0,0.02);
-            z-index: 10;
-        }
-
-        .brand {
-            font-size: 1.5rem;
-            font-weight: 800;
-            color: var(--accent-blue);
-            margin-bottom: 40px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            letter-spacing: -0.5px;
-        }
-
-        .nav-links {
-            list-style: none;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .nav-link {
-            padding: 12px 16px;
-            border-radius: 8px;
-            cursor: pointer;
-            color: var(--text-muted);
-            transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            text-decoration: none;
-            font-weight: 500;
-        }
-
-        .nav-link:hover {
-            background-color: #f1f5f9;
-            color: var(--accent-blue);
-        }
-
-        .nav-link.active {
-            background-color: #eff6ff;
-            color: var(--accent-blue);
-            border-left: 3px solid var(--accent-blue);
-        }
-
-        /* Main Content Styling */
-        .main-content {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            overflow-y: auto;
-            padding: 30px;
-        }
-
-        /* View Sections (Pages) */
-        .view-section {
-            display: none; /* Hidden by default */
-            animation: fadeIn 0.4s ease;
-        }
-        
-        .view-section.active-view {
-            display: block;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* Top Bar */
-        .top-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 30px;
-            padding-bottom: 20px;
-            border-bottom: 1px solid var(--border-color);
-        }
-
-        .top-bar h2 {
-            color: var(--text-main);
-            font-weight: 700;
-        }
-
-        .user-section {
-            display: flex;
-            align-items: center;
-            gap: 20px;
-        }
-
-        .status-badge {
-            background-color: #d1fae5;
-            color: var(--accent-green);
-            padding: 6px 14px;
-            border-radius: 20px;
-            font-size: 0.85rem;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            border: 1px solid #a7f3d0;
-        }
-
-        .status-dot {
-            width: 8px;
-            height: 8px;
-            background-color: var(--accent-green);
-            border-radius: 50%;
-            animation: pulse 2s infinite;
-        }
-
-        @keyframes pulse {
-            0% { opacity: 1; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
-            70% { opacity: 0.5; box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
-            100% { opacity: 1; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-        }
-
-        /* KPI Cards Grid */
-        .kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 24px;
-            margin-bottom: 30px;
-        }
-
-        .card {
-            background-color: var(--bg-panel);
-            border-radius: 12px;
-            padding: 24px;
-            border: 1px solid var(--border-color);
-            box-shadow: var(--shadow-sm);
-            transition: transform 0.2s, box-shadow 0.2s;
-            margin-bottom: 24px;
-        }
-        
-        .card:hover {
-            box-shadow: var(--shadow-md);
-            border-color: #cbd5e1;
-        }
-
-        .card-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-            color: var(--text-muted);
-            font-size: 0.9rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .kpi-value {
-            font-size: 2.2rem;
-            font-weight: 800;
-            margin-bottom: 8px;
-            color: var(--text-main);
-        }
-
-        .kpi-sub {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            font-weight: 500;
-        }
-
-        .text-green { color: var(--accent-green); }
-        .text-red { color: var(--accent-red); }
-        .text-yellow { color: var(--accent-yellow); }
-        .text-blue { color: var(--accent-blue); }
-
-        /* Chart Container */
-        .chart-container {
-            position: relative;
-            height: 500px;
-            width: 100%;
-        }
-
-        .section-title {
-            margin-bottom: 20px;
-            font-size: 1.2rem;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            color: var(--text-main);
-        }
-        
-        .section-title i {
-            color: var(--accent-blue);
-        }
-
-        /* Alerts List */
-        .alert-list {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
-        .alert-item {
-            background-color: #fff1f2; /* Light red bg */
-            border-left: 4px solid var(--accent-red);
-            padding: 16px;
-            border-radius: 6px;
-            display: flex;
-            gap: 15px;
-            align-items: center;
-            border: 1px solid #ffe4e6;
-        }
-
-        .alert-content h4 {
-            font-size: 1rem;
-            margin-bottom: 4px;
-            color: #991b1b;
-            font-weight: 700;
-        }
-
-        .alert-content p {
-            font-size: 0.9rem;
-            color: #7f1d1d;
-        }
-
-        /* AI Suggestion Box */
-        .ai-box {
-            background: linear-gradient(135deg, #eff6ff 0%, #ffffff 100%);
-            border: 1px solid #bfdbfe;
-            margin-top: 20px;
-            position: relative;
-            overflow: hidden;
-            padding: 30px;
-        }
-
-        /* More subtle scan line */
-        .ai-box::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 2px;
-            background: linear-gradient(90deg, transparent, var(--accent-blue), transparent);
-            animation: scan 4s linear infinite;
-            opacity: 0.5;
-        }
-
-        @keyframes scan {
-            0% { transform: translateX(-100%); }
-            100% { transform: translateX(100%); }
-        }
-
-        .ai-content {
-            display: flex;
-            gap: 20px;
-            align-items: center;
-        }
-
-        .ai-icon {
-            font-size: 2rem;
-            color: var(--accent-blue);
-            background-color: #dbeafe;
-            width: 60px;
-            height: 60px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50%;
-        }
-
-        /* Settings Styles */
-        .settings-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 24px;
-        }
-        
-        .btn-secondary {
-            background-color: transparent;
-            border: 2px solid var(--accent-red);
-            color: var(--accent-red);
-            padding: 10px 20px;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: all 0.3s;
-            font-weight: 600;
-        }
-        
-        .btn-secondary:hover {
-            background-color: var(--accent-red);
-            color: white;
-        }
-
-        /* Utility for Responsive Design */
-        @media (max-width: 768px) {
-            body { overflow-y: auto; height: auto;}
-            .app-container { flex-direction: column; }
-            .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border-color); }
-            .nav-links { flex-direction: row; overflow-x: auto; padding-bottom: 10px;}
-            .settings-grid { grid-template-columns: 1fr; }
-            .login-box { width: 90%; }
-        }
-    </style>
+    <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
 
-    <!-- LOGIN OVERLAY -->
+    <!-- ========== LOGIN OVERLAY ========== -->
     <div id="login-screen" class="login-overlay">
         <div class="login-box">
-            <div class="login-title">
-                <i class="fa-solid fa-industry"></i> EcoGuard
-            </div>
-            
-            <!-- 1. Selection Screen -->
+            <div class="login-title"><i class="fa-solid fa-shield-halved"></i> EcoGuard</div>
             <div id="auth-selection" class="auth-options">
                 <button class="btn-primary" onclick="showLogin()">Login to Account</button>
                 <button class="btn-outline" onclick="showSignup()">Create New Account</button>
             </div>
-
-            <!-- 2. Login Form (Hidden) -->
             <form id="login-form" class="form-container">
-                <h3 style="margin-bottom: 15px; color: var(--text-main); text-align: center;">Welcome Back</h3>
-                
-                <div class="form-group">
-                    <label class="form-label">Full Name</label>
-                    <input type="text" id="login-name" class="form-input" placeholder="e.g. John Doe" required>
-                </div>
-                
-                <div class="form-group">
-                    <label class="form-label">Password</label>
-                    <input type="password" id="login-password" class="form-input" placeholder="••••••••" required>
-                </div>
-
+                <h3 style="margin-bottom:15px;color:var(--text-bright);text-align:center;font-size:1.1rem;">Welcome Back
+                </h3>
+                <div class="form-group"><label class="form-label">Full Name</label><input type="text" id="login-name"
+                        class="form-input" placeholder="e.g. Admin" required></div>
+                <div class="form-group"><label class="form-label">Password</label><input type="password"
+                        id="login-password" class="form-input" placeholder="••••••••" required></div>
                 <button type="submit" class="btn-primary">Secure Login</button>
                 <span class="back-link" onclick="showSelection()">Back to Options</span>
             </form>
-
-            <!-- 3. Signup Form (Hidden) -->
             <form id="signup-form" class="form-container">
-                <h3 style="margin-bottom: 15px; color: var(--text-main); text-align: center;">Create Account</h3>
-                
-                <div class="form-group">
-                    <label class="form-label">Full Name</label>
-                    <input type="text" id="signup-name" class="form-input" placeholder="e.g. John Doe" required>
-                </div>
-                
-                <div class="form-group">
-                    <label class="form-label">Role</label>
-                    <select id="signup-role" class="form-select">
+                <h3 style="margin-bottom:15px;color:var(--text-bright);text-align:center;font-size:1.1rem;">Create
+                    Account</h3>
+                <div class="form-group"><label class="form-label">Full Name</label><input type="text" id="signup-name"
+                        class="form-input" placeholder="e.g. John Doe" required></div>
+                <div class="form-group"><label class="form-label">Role</label><select id="signup-role"
+                        class="form-select">
                         <option value="Worker">Industrial Worker</option>
                         <option value="Resident">Local Resident</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Phone Number</label>
-                    <input type="tel" id="signup-phone" class="form-input" placeholder="+1 234 567 8900" required>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Emergency Contact</label>
-                    <input type="tel" id="signup-emergency" class="form-input" placeholder="+1 987 654 3210" required>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Create Password</label>
-                    <input type="password" id="signup-password" class="form-input" placeholder="••••••••" required>
-                </div>
-
+                    </select></div>
+                <div class="form-group"><label class="form-label">Phone Number</label><input type="tel"
+                        id="signup-phone" class="form-input" placeholder="+1 234 567 8900" required></div>
+                <div class="form-group"><label class="form-label">Emergency Contact</label><input type="tel"
+                        id="signup-emergency" class="form-input" placeholder="+1 987 654 3210" required></div>
+                <div class="form-group"><label class="form-label">Create Password</label><input type="password"
+                        id="signup-password" class="form-input" placeholder="••••••••" required></div>
                 <button type="submit" class="btn-primary">Register Account</button>
                 <span class="back-link" onclick="showSelection()">Back to Options</span>
             </form>
         </div>
     </div>
 
-    <!-- MAIN APP CONTAINER -->
+    <!-- ========== MAIN APP ========== -->
     <div id="app-container" class="app-container">
-        
-        <!-- Sidebar Navigation -->
+
+        <!-- SIDEBAR -->
         <nav class="sidebar">
-            <div class="brand">
-                <i class="fa-solid fa-industry"></i>
-                EcoGuard
-            </div>
+            <div class="brand"><i class="fa-solid fa-shield-halved"></i> EcoGuard</div>
             <ul class="nav-links">
-                <!-- Using onclick to switch tabs -->
-                <li><a href="#" onclick="showPage('dashboard')" class="nav-link active" id="nav-dashboard"><i class="fa-solid fa-gauge-high"></i> Dashboard</a></li>
-                <li><a href="#" onclick="showPage('analytics')" class="nav-link" id="nav-analytics"><i class="fa-solid fa-chart-line"></i> Analytics</a></li>
-                <li><a href="#" onclick="showPage('alerts')" class="nav-link" id="nav-alerts"><i class="fa-solid fa-triangle-exclamation"></i> Alerts & AI</a></li>
-                <li><a href="#" onclick="showPage('settings')" class="nav-link" id="nav-settings"><i class="fa-solid fa-gear"></i> Settings</a></li>
-                <li><a href="#" onclick="location.reload()" class="nav-link" style="color: var(--accent-red); margin-top: 20px;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+                <li><a href="#" onclick="showPage('dashboard')" class="nav-link active" id="nav-dashboard"><i
+                            class="fa-solid fa-gauge-high"></i> Dashboard</a></li>
+                <li><a href="#" onclick="showPage('analytics')" class="nav-link" id="nav-analytics"><i
+                            class="fa-solid fa-chart-line"></i> Analytics</a></li>
+                <li><a href="#" onclick="showPage('sensors')" class="nav-link" id="nav-sensors"><i
+                            class="fa-solid fa-map-location-dot"></i> Sensor Map</a></li>
+                <li><a href="#" onclick="showPage('alerts')" class="nav-link" id="nav-alerts"><i
+                            class="fa-solid fa-triangle-exclamation"></i> Alerts & AI <span class="nav-badge"
+                            id="alert-badge">5</span></a></li>
+                <li><a href="#" onclick="showPage('pipeline')" class="nav-link" id="nav-pipeline"><i
+                            class="fa-solid fa-diagram-project"></i> System Pipeline</a></li>
+                <li><a href="#" onclick="showPage('settings')" class="nav-link" id="nav-settings"><i
+                            class="fa-solid fa-gear"></i> Settings</a></li>
+                <li style="margin-top:auto"><a href="#" onclick="location.reload()" class="nav-link"
+                        style="color:var(--accent-red)"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
             </ul>
         </nav>
 
-        <!-- Main Content Area -->
+        <!-- MAIN CONTENT -->
         <main class="main-content">
-            
-            <!-- Top Header -->
+            <!-- TOP BAR -->
             <header class="top-bar">
                 <div>
-                    <h2 style="margin-bottom: 5px;">Factory Unit A</h2>
-                    <span style="font-size: 0.9rem; color: var(--text-muted);">Monitoring Zone: Industrial Sector 4</span>
+                    <h2>Industrial Monitoring Hub</h2>
+                    <span class="time-display" id="last-update-time">Last update: --:--:--</span>
                 </div>
-                
                 <div class="user-section">
                     <div class="status-badge">
-                        <div class="status-dot"></div>
-                        Live Connection
+                        <div class="status-dot"></div> Live Connection
                     </div>
-                    <div style="text-align: right;">
-                        <div style="font-weight: bold;" id="display-name">Guest</div>
-                        <div style="font-size: 0.8rem; color: var(--text-muted);" id="display-role">Unknown</div>
+                    <div style="text-align:right">
+                        <div style="font-weight:700;color:var(--text-bright)" id="display-name">Guest</div>
+                        <div style="font-size:0.78rem;color:var(--text-muted)" id="display-role">Unknown</div>
                     </div>
-                    <div style="background: #e2e8f0; width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
-                        <i class="fa-solid fa-user" style="font-size: 1.2rem; color: var(--text-muted);"></i>
-                    </div>
+                    <div class="user-avatar"><i class="fa-solid fa-user"></i></div>
                 </div>
             </header>
 
-            <!-- 1. DASHBOARD VIEW (Only 4 Boxes) -->
+            <!-- ===== 1. DASHBOARD ===== -->
             <div id="dashboard-view" class="view-section active-view">
+                <!-- Weather Bar -->
+                <div class="weather-bar">
+                    <div class="weather-item"><span class="weather-icon">🌡️</span>
+                        <div>
+                            <div class="weather-label">Temperature</div>
+                            <div class="weather-value" id="w-temp">--</div>
+                        </div>
+                    </div>
+                    <div class="weather-item"><span class="weather-icon">💧</span>
+                        <div>
+                            <div class="weather-label">Humidity</div>
+                            <div class="weather-value" id="w-humidity">--</div>
+                        </div>
+                    </div>
+                    <div class="weather-item"><span class="weather-icon">🌬️</span>
+                        <div>
+                            <div class="weather-label">Wind</div>
+                            <div class="weather-value" id="w-wind">--</div>
+                        </div>
+                    </div>
+                    <div class="weather-item"><span class="weather-icon">📊</span>
+                        <div>
+                            <div class="weather-label">Pressure</div>
+                            <div class="weather-value" id="w-pressure">--</div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="section-title"><i class="fa-solid fa-table-columns"></i> Live Overview</div>
                 <div class="kpi-grid">
-                    <!-- AQI Card -->
+                    <!-- AQI -->
                     <div class="card">
-                        <div class="card-header">
-                            <span>Air Quality Index</span>
-                            <i class="fa-solid fa-wind text-yellow"></i>
+                        <div class="card-header"><span>Air Quality Index</span>
+                            <div class="card-icon yellow"><i class="fa-solid fa-wind"></i></div>
                         </div>
-                        <div class="kpi-value text-yellow" id="aqi-value">112</div>
-                        <div class="kpi-sub">Status: <span class="text-yellow" style="font-weight: 600;">Moderate</span></div>
+                        <div class="kpi-value" style="color:var(--accent-yellow)" id="kpi-aqi">--</div>
+                        <div class="kpi-sub"><span class="status-pill status-moderate" id="status-aqi">--</span></div>
                     </div>
-
-                    <!-- Noise Card -->
+                    <!-- PM2.5 -->
                     <div class="card">
-                        <div class="card-header">
-                            <span>Noise Level</span>
-                            <i class="fa-solid fa-volume-high text-green"></i>
+                        <div class="card-header"><span>PM 2.5</span>
+                            <div class="card-icon red"><i class="fa-solid fa-smog"></i></div>
                         </div>
-                        <div class="kpi-value text-green" id="noise-value">68 dB</div>
-                        <div class="kpi-sub">Within Limits (< 85dB)</div>
+                        <div class="kpi-value" style="color:var(--accent-red)" id="kpi-pm25">--</div>
+                        <div class="kpi-sub">Fine Particulate Matter</div>
                     </div>
-
-                    <!-- PM2.5 Card -->
+                    <!-- PM10 -->
                     <div class="card">
-                        <div class="card-header">
-                            <span>PM 2.5 Concentration</span>
-                            <i class="fa-solid fa-smog text-red"></i>
+                        <div class="card-header"><span>PM 10</span>
+                            <div class="card-icon purple"><i class="fa-solid fa-cloud"></i></div>
                         </div>
-                        <div class="kpi-value text-red" id="pm25-value">45 µg/m³</div>
-                        <div class="kpi-sub"><i class="fa-solid fa-arrow-up"></i> 12% increase</div>
+                        <div class="kpi-value" style="color:var(--accent-purple)" id="kpi-pm10">--</div>
+                        <div class="kpi-sub">Coarse Particles</div>
                     </div>
-
-                    <!-- Active Alerts -->
+                    <!-- Noise -->
                     <div class="card">
-                        <div class="card-header">
-                            <span>Active Hazards</span>
-                            <i class="fa-solid fa-bell text-red"></i>
+                        <div class="card-header"><span>Noise Level</span>
+                            <div class="card-icon green"><i class="fa-solid fa-volume-high"></i></div>
                         </div>
-                        <div class="kpi-value" style="color: var(--text-main);">3</div>
-                        <div class="kpi-sub text-red" style="font-weight: 600;">Requires Attention</div>
+                        <div class="kpi-value" style="color:var(--accent-green)" id="kpi-noise">--</div>
+                        <div class="kpi-sub">Industrial Limit: 85 dB</div>
+                    </div>
+                    <!-- CO -->
+                    <div class="card">
+                        <div class="card-header"><span>Carbon Monoxide</span>
+                            <div class="card-icon teal"><i class="fa-solid fa-lungs"></i></div>
+                        </div>
+                        <div class="kpi-value" style="color:var(--accent-teal)" id="kpi-co">--</div>
+                        <div class="kpi-sub">Safe: &lt; 4.4 ppm</div>
+                    </div>
+                    <!-- NO2 -->
+                    <div class="card">
+                        <div class="card-header"><span>NO₂</span>
+                            <div class="card-icon yellow"><i class="fa-solid fa-flask"></i></div>
+                        </div>
+                        <div class="kpi-value" style="color:var(--accent-yellow)" id="kpi-no2">--</div>
+                        <div class="kpi-sub">Nitrogen Dioxide</div>
+                    </div>
+                    <!-- SO2 -->
+                    <div class="card">
+                        <div class="card-header"><span>SO₂</span>
+                            <div class="card-icon blue"><i class="fa-solid fa-vial"></i></div>
+                        </div>
+                        <div class="kpi-value" style="color:var(--accent-blue)" id="kpi-so2">--</div>
+                        <div class="kpi-sub">Sulfur Dioxide</div>
+                    </div>
+                    <!-- Active Hazards -->
+                    <div class="card">
+                        <div class="card-header"><span>Active Hazards</span>
+                            <div class="card-icon red"><i class="fa-solid fa-bell"></i></div>
+                        </div>
+                        <div class="kpi-value" style="color:var(--accent-red)" id="alert-count">0</div>
+                        <div class="kpi-sub" style="color:var(--accent-red);font-weight:600">Requires Attention</div>
+                    </div>
+                </div>
+
+                <!-- AQI Gauge -->
+                <div class="card" style="margin-bottom:0">
+                    <div class="section-title"><i class="fa-solid fa-gauge"></i> Overall AQI Gauge</div>
+                    <div class="gauge-wrapper">
+                        <svg class="gauge-svg" viewBox="0 0 180 110">
+                            <path d="M 20 90 A 70 70 0 0 1 160 90" fill="none" stroke="rgba(148,163,184,0.15)"
+                                stroke-width="12" stroke-linecap="round" />
+                            <path id="gauge-arc" d="M 20 90 A 70 70 0 0 1 90 20" fill="none"
+                                stroke="var(--accent-yellow)" stroke-width="12" stroke-linecap="round"
+                                style="transition: all 0.8s ease" />
+                        </svg>
+                        <div class="gauge-value-text" id="gauge-val" style="margin-top:-20px">--</div>
+                        <div class="gauge-label">Air Quality Index</div>
                     </div>
                 </div>
             </div>
 
-            <!-- 2. ANALYTICS VIEW (Only Graph) -->
+            <!-- ===== 2. ANALYTICS ===== -->
             <div id="analytics-view" class="view-section">
+                <div class="section-title"><i class="fa-solid fa-chart-area"></i> Real-Time Pollution Trends</div>
+                <div class="chart-row">
+                    <div class="card">
+                        <div class="chart-container"><canvas id="mainChart"></canvas></div>
+                    </div>
+                    <div class="card">
+                        <div style="height:300px"><canvas id="doughnutChart"></canvas></div>
+                    </div>
+                </div>
                 <div class="card">
-                    <div class="section-title">
-                        <i class="fa-solid fa-chart-area"></i>
-                        Real-Time Pollution Trends (24h)
-                    </div>
-                    <div class="chart-container">
-                        <canvas id="pollutionChart"></canvas>
-                    </div>
+                    <div class="section-title"><i class="fa-solid fa-volume-up"></i> Noise Levels by Zone</div>
+                    <div class="chart-container" style="height:250px"><canvas id="noiseChart"></canvas></div>
+                </div>
+                <!-- Data Table -->
+                <div class="card" style="margin-top:16px">
+                    <div class="section-title"><i class="fa-solid fa-table"></i> Pollutant Summary Table</div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Pollutant</th>
+                                <th>Current</th>
+                                <th>24h Avg</th>
+                                <th>Limit</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>PM 2.5</td>
+                                <td id="tbl-pm25">--</td>
+                                <td>35.2 µg/m³</td>
+                                <td>60 µg/m³</td>
+                                <td><span class="status-pill status-moderate">Moderate</span></td>
+                            </tr>
+                            <tr>
+                                <td>PM 10</td>
+                                <td id="tbl-pm10">--</td>
+                                <td>58.4 µg/m³</td>
+                                <td>100 µg/m³</td>
+                                <td><span class="status-pill status-good">Good</span></td>
+                            </tr>
+                            <tr>
+                                <td>CO</td>
+                                <td id="tbl-co">--</td>
+                                <td>1.8 ppm</td>
+                                <td>4.4 ppm</td>
+                                <td><span class="status-pill status-good">Good</span></td>
+                            </tr>
+                            <tr>
+                                <td>NO₂</td>
+                                <td id="tbl-no2">--</td>
+                                <td>28.5 ppb</td>
+                                <td>53 ppb</td>
+                                <td><span class="status-pill status-moderate">Moderate</span></td>
+                            </tr>
+                            <tr>
+                                <td>SO₂</td>
+                                <td id="tbl-so2">--</td>
+                                <td>12.1 ppb</td>
+                                <td>75 ppb</td>
+                                <td><span class="status-pill status-good">Good</span></td>
+                            </tr>
+                            <tr>
+                                <td>O₃</td>
+                                <td id="tbl-o3">--</td>
+                                <td>42.3 ppb</td>
+                                <td>70 ppb</td>
+                                <td><span class="status-pill status-good">Good</span></td>
+                            </tr>
+                            <tr>
+                                <td>Noise</td>
+                                <td id="tbl-noise">--</td>
+                                <td>64.2 dB</td>
+                                <td>85 dB</td>
+                                <td><span class="status-pill status-good">Good</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
 
-            <!-- 3. ALERTS & RECOMMENDATIONS VIEW -->
+            <!-- ===== 3. SENSOR MAP ===== -->
+            <div id="sensors-view" class="view-section">
+                <div class="section-title"><i class="fa-solid fa-map-location-dot"></i> Monitoring Zones</div>
+                <div class="zone-grid" id="zone-grid"></div>
+            </div>
+
+            <!-- ===== 4. ALERTS & AI ===== -->
             <div id="alerts-view" class="view-section">
-                <!-- Alerts Panel -->
                 <div class="card">
-                    <div class="section-title">
-                        <i class="fa-solid fa-list-ul"></i>
-                        Recent Hazard Logs
-                    </div>
-                    <div class="alert-list" id="alert-list">
-                        <!-- Alert Item 1 -->
-                        <div class="alert-item">
-                            <i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-red); font-size: 1.2rem;"></i>
-                            <div class="alert-content">
-                                <h4>PM2.5 Spike Detected</h4>
-                                <p>Zone B - 10:42 AM</p>
-                            </div>
-                        </div>
-                        <!-- Alert Item 2 -->
-                        <div class="alert-item">
-                            <i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-red); font-size: 1.2rem;"></i>
-                            <div class="alert-content">
-                                <h4>NOx Level Critical</h4>
-                                <p>Exhaust Vent 3 - 09:15 AM</p>
-                            </div>
-                        </div>
-                         <!-- Alert Item 3 -->
-                         <div class="alert-item" style="border-left-color: var(--accent-yellow); background-color: #fffbeb; border: 1px solid #fef3c7;">
-                            <i class="fa-solid fa-circle-exclamation" style="color: var(--accent-yellow); font-size: 1.2rem;"></i>
-                            <div class="alert-content">
-                                <h4 style="color: #92400e;">Noise Warning</h4>
-                                <p style="color: #92400e;">Machinery Unit 2 - 08:30 AM</p>
-                            </div>
-                        </div>
-                    </div>
+                    <div class="section-title"><i class="fa-solid fa-list-ul"></i> Live Alert Feed</div>
+                    <div class="alert-list" id="alert-list"></div>
                 </div>
-
-                <!-- AI Recommendation Box -->
-                <div class="card ai-box">
-                    <div class="section-title" style="color: var(--accent-blue);">
-                        <i class="fa-solid fa-brain"></i>
-                        AI Insight System
-                    </div>
+                <div class="card ai-box" style="margin-top:16px">
+                    <div class="section-title" style="color:var(--accent-blue)"><i class="fa-solid fa-brain"></i> AI
+                        Insight System</div>
                     <div class="ai-content">
-                        <div class="ai-icon">
-                            <i class="fa-solid fa-lightbulb"></i>
-                        </div>
+                        <div class="ai-icon"><i class="fa-solid fa-lightbulb"></i></div>
                         <div>
-                            <p style="font-weight: 700; margin-bottom: 5px; font-size: 1.1rem; color: var(--accent-blue);">Safety Recommendation</p>
-                            <!-- Dynamic text based on role will go here -->
-                            <p id="ai-text" style="font-size: 1rem; color: var(--text-main); line-height: 1.5;">Analysing environment data...</p>
+                            <p style="font-weight:700;margin-bottom:5px;font-size:1rem;color:var(--accent-blue)">Safety
+                                Recommendation</p>
+                            <p id="ai-text" style="font-size:0.9rem;color:var(--text-main);line-height:1.6">Analysing
+                                environment data...</p>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- 4. SETTINGS VIEW -->
+            <!-- ===== 5. SYSTEM PIPELINE ===== -->
+            <div id="pipeline-view" class="view-section">
+                <div class="section-title"><i class="fa-solid fa-diagram-project"></i> System Processing Pipeline</div>
+                <div class="card">
+                    <p style="color:var(--text-muted);margin-bottom:20px;font-size:0.9rem">Real-time visualization of
+                        the EcoGuard data processing workflow — from sensor collection to automated action execution.
+                    </p>
+                    <div class="pipeline-container">
+                        <!-- Step 1 -->
+                        <div class="pipeline-step">
+                            <div class="pipeline-icon active"
+                                style="background:rgba(59,130,246,0.15);color:var(--accent-blue)"><i
+                                    class="fa-solid fa-satellite-dish"></i></div>
+                            <h4>Sensor Collection</h4>
+                            <p>Air & Noise sensors transmit data to cloud storage</p>
+                            <div class="pipeline-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+                        </div>
+                        <!-- Step 2 -->
+                        <div class="pipeline-step">
+                            <div class="pipeline-icon"
+                                style="background:rgba(20,184,166,0.15);color:var(--accent-teal)"><i
+                                    class="fa-solid fa-magnifying-glass-chart"></i></div>
+                            <h4>Pattern Recognition</h4>
+                            <p>Data retrieval & analytical pattern detection</p>
+                            <div class="pipeline-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+                        </div>
+                        <!-- Step 3 -->
+                        <div class="pipeline-step">
+                            <div class="pipeline-icon"
+                                style="background:rgba(139,92,246,0.15);color:var(--accent-purple)"><i
+                                    class="fa-solid fa-brain"></i></div>
+                            <h4>OR Model Analysis</h4>
+                            <p>AI evaluates possible immediate actions</p>
+                            <div class="pipeline-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+                        </div>
+                        <!-- Step 4 -->
+                        <div class="pipeline-step">
+                            <div class="pipeline-icon"
+                                style="background:rgba(16,185,129,0.15);color:var(--accent-green)"><i
+                                    class="fa-solid fa-bolt"></i></div>
+                            <h4>Action Execution</h4>
+                            <p>Best action selected & executed automatically</p>
+                        </div>
+                    </div>
+                    <div
+                        style="margin-top:16px;padding:14px;background:var(--bg-card);border-radius:10px;border:1px solid var(--border-color)">
+                        <div
+                            style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">
+                            Pipeline Status</div>
+                        <div id="pipe-status" style="font-size:0.9rem;color:var(--accent-green);font-weight:600">
+                            Initializing...</div>
+                    </div>
+                </div>
+
+                <!-- Pipeline Details -->
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px">
+                    <div class="card">
+                        <div class="section-title"><i class="fa-solid fa-cloud-arrow-up"></i> Cloud Sync Status</div>
+                        <div class="hw-status">Endpoints: 6 sensors online<br>Sync Rate: 3s intervals<br>Protocol: MQTT
+                            / TLS 1.3<br>Latency: 12ms avg<br>Data Points: ~28,800/day</div>
+                    </div>
+                    <div class="card">
+                        <div class="section-title"><i class="fa-solid fa-microchip"></i> Model Performance</div>
+                        <div class="hw-status">Model: EcoGuard-OR v3.2<br>Accuracy: 94.7%<br>Inference: 45ms<br>Actions
+                            Today: 12<br>False Positives: 0.8%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== 6. SETTINGS ===== -->
             <div id="settings-view" class="view-section">
                 <div class="section-title"><i class="fa-solid fa-sliders"></i> System Configuration</div>
-                
                 <div class="settings-grid">
-                    <!-- Profile Update -->
                     <div class="card">
                         <div class="section-title"><i class="fa-solid fa-user-pen"></i> Profile Update</div>
                         <form id="settings-form">
-                            <div class="form-group">
-                                <label class="form-label">Phone Number</label>
-                                <input type="text" id="setting-phone" class="form-input">
-                            </div>
-                            <div class="form-group">
-                                <label class="form-label">Emergency Contact</label>
-                                <input type="text" id="setting-emergency" class="form-input">
-                            </div>
-                            <button type="button" class="btn-primary" onclick="alert('Profile Updated Successfully!')">Save Changes</button>
+                            <div class="form-group"><label class="form-label">Phone Number</label><input type="text"
+                                    id="setting-phone" class="form-input"></div>
+                            <div class="form-group"><label class="form-label">Emergency Contact</label><input
+                                    type="text" id="setting-emergency" class="form-input"></div>
+                            <button type="button" class="btn-primary"
+                                onclick="alert('Profile Updated Successfully!')">Save Changes</button>
                         </form>
                     </div>
-
-                    <!-- Smart Box Reset -->
                     <div class="card">
                         <div class="section-title"><i class="fa-solid fa-microchip"></i> Hardware Control</div>
-                        <p style="color: var(--text-muted); margin-bottom: 20px;">
-                            If the Smart Box sensors are unresponsive or sending erratic data, initiate a soft reset here.
-                        </p>
-                        <div style="background-color: #f1f5f9; padding: 15px; border-radius: 6px; margin-bottom: 20px; font-family: monospace; color: var(--accent-green); border: 1px solid #e2e8f0; font-weight: 600;">
-                            Status: Online<br>
-                            Uptime: 42h 12m<br>
-                            Firmware: v2.1.0
+                        <p style="color:var(--text-muted);margin-bottom:16px;font-size:0.9rem">If sensors are
+                            unresponsive, initiate a soft reset.</p>
+                        <div class="hw-status">Status: Online<br>Uptime: 42h 12m<br>Firmware: v2.1.0<br>Last
+                            Calibration: 6h ago</div>
+                        <button class="btn-secondary" onclick="resetSmartBox(this)"><i
+                                class="fa-solid fa-power-off"></i> Smart Box Reset</button>
+                    </div>
+                    <div class="card">
+                        <div class="section-title"><i class="fa-solid fa-bell"></i> Notification Preferences</div>
+                        <div class="setting-group"><label>Critical Alerts <label class="toggle-switch"><input
+                                        type="checkbox" checked><span class="toggle-slider"></span></label></label>
                         </div>
-                        <button class="btn-secondary" onclick="resetSmartBox(this)">
-                            <i class="fa-solid fa-power-off"></i> Smart Box Reset
-                        </button>
+                        <div class="setting-group"><label>Warning Alerts <label class="toggle-switch"><input
+                                        type="checkbox" checked><span class="toggle-slider"></span></label></label>
+                        </div>
+                        <div class="setting-group"><label>Info Notifications <label class="toggle-switch"><input
+                                        type="checkbox"><span class="toggle-slider"></span></label></label></div>
+                        <div class="setting-group"><label>Email Reports <label class="toggle-switch"><input
+                                        type="checkbox" checked><span class="toggle-slider"></span></label></label>
+                        </div>
+                        <div class="setting-group"><label>SMS Alerts <label class="toggle-switch"><input
+                                        type="checkbox"><span class="toggle-slider"></span></label></label></div>
+                    </div>
+                    <div class="card">
+                        <div class="section-title"><i class="fa-solid fa-sliders"></i> Alert Thresholds</div>
+                        <div class="setting-group"><label>AQI Critical: <strong>150</strong></label><input type="range"
+                                min="50" max="300" value="150" style="width:100%;accent-color:var(--accent-blue)"></div>
+                        <div class="setting-group"><label>PM2.5 Limit: <strong>60 µg/m³</strong></label><input
+                                type="range" min="10" max="100" value="60"
+                                style="width:100%;accent-color:var(--accent-blue)"></div>
+                        <div class="setting-group"><label>Noise Limit: <strong>85 dB</strong></label><input type="range"
+                                min="50" max="120" value="85" style="width:100%;accent-color:var(--accent-blue)"></div>
+                        <div class="setting-group"><label>CO Limit: <strong>4.4 ppm</strong></label><input type="range"
+                                min="1" max="10" value="4" style="width:100%;accent-color:var(--accent-blue)"></div>
                     </div>
                 </div>
             </div>
@@ -766,231 +451,20 @@
         </main>
     </div>
 
+    <script src="app.js"></script>
+    <!-- Table live update script -->
     <script>
-        // --- DATA STORE ---
-        // Simulating a database in memory with a demo user
-        let registeredUsers = [
-            { name: "Admin", password: "123", role: "Senior Engineer", phone: "555-0199", emergency: "555-0100" }
-        ];
-
-        let currentUser = {
-            name: '',
-            role: '',
-            phone: '',
-            emergency: ''
+        const origUpdateAll = updateAll;
+        updateAll = function () {
+            origUpdateAll();
+            const avg = DataEngine.getAggregated().averages;
+            const ids = { pm25: 'µg/m³', pm10: 'µg/m³', co: 'ppm', no2: 'ppb', so2: 'ppb', o3: 'ppb', noise: 'dB' };
+            for (let k in ids) {
+                const el = document.getElementById('tbl-' + k);
+                if (el) el.textContent = avg[k] + ' ' + ids[k];
+            }
         };
-
-        // --- AUTH NAVIGATION LOGIC ---
-        function showLogin() {
-            document.getElementById('auth-selection').style.display = 'none';
-            document.getElementById('signup-form').style.display = 'none';
-            document.getElementById('login-form').style.display = 'block';
-        }
-
-        function showSignup() {
-            document.getElementById('auth-selection').style.display = 'none';
-            document.getElementById('login-form').style.display = 'none';
-            document.getElementById('signup-form').style.display = 'block';
-        }
-
-        function showSelection() {
-            document.getElementById('login-form').style.display = 'none';
-            document.getElementById('signup-form').style.display = 'none';
-            document.getElementById('auth-selection').style.display = 'flex';
-        }
-
-        // --- LOGIN HANDLER ---
-        document.getElementById('login-form').addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            const inputName = document.getElementById('login-name').value;
-            const inputPass = document.getElementById('login-password').value;
-            
-            // Validate against "database"
-            const user = registeredUsers.find(u => u.name === inputName && u.password === inputPass);
-
-            if (user) {
-                currentUser = user;
-                enterApp();
-            } else {
-                alert("Invalid Name or Password. Try 'Admin' and '123' or create a new account.");
-            }
-        });
-
-        // --- SIGNUP HANDLER ---
-        document.getElementById('signup-form').addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            // Capture New Data including Password
-            const newUser = {
-                name: document.getElementById('signup-name').value,
-                role: document.getElementById('signup-role').value,
-                phone: document.getElementById('signup-phone').value,
-                emergency: document.getElementById('signup-emergency').value,
-                password: document.getElementById('signup-password').value
-            };
-
-            // Save to "Database"
-            registeredUsers.push(newUser);
-
-            alert("Account Created Successfully! Please login with your new credentials.");
-            showLogin(); // Redirect to login page
-        });
-
-        // --- COMMON APP ENTRY LOGIC ---
-        function enterApp() {
-            // 1. Update UI with Data
-            document.getElementById('display-name').textContent = currentUser.name;
-            document.getElementById('display-role').textContent = currentUser.role;
-
-            // Pre-fill settings
-            document.getElementById('setting-phone').value = currentUser.phone;
-            document.getElementById('setting-emergency').value = currentUser.emergency;
-
-            // 2. Customize AI Text based on Role
-            const aiText = document.getElementById('ai-text');
-            if(currentUser.role === 'Worker' || currentUser.role === 'Senior Engineer') {
-                aiText.innerHTML = "High Noise Detected in Sector 4. <strong>Action:</strong> Please ensure ear protection is worn. Reduce machinery load if shifts exceed 4 hours.";
-            } else {
-                aiText.innerHTML = "Air Quality dropping in industrial zone. <strong>Action:</strong> Close windows facing North. Avoid outdoor activities for the next 2 hours.";
-            }
-
-            // 3. Hide Login, Show App
-            document.getElementById('login-screen').style.display = 'none';
-            document.getElementById('app-container').classList.add('active');
-        }
-
-
-        // --- NAVIGATION LOGIC ---
-        function showPage(pageId) {
-            // 1. Hide all views
-            const views = document.querySelectorAll('.view-section');
-            views.forEach(view => view.classList.remove('active-view'));
-
-            // 2. Show selected view
-            document.getElementById(pageId + '-view').classList.add('active-view');
-
-            // 3. Update Sidebar Active State
-            const links = document.querySelectorAll('.nav-link');
-            links.forEach(link => link.classList.remove('active'));
-            document.getElementById('nav-' + pageId).classList.add('active');
-
-            // 4. If showing analytics, trigger chart update to ensure it renders correctly
-            if (pageId === 'analytics') {
-                pollutionChart.resize();
-            }
-        }
-
-        // --- SETTINGS LOGIC ---
-        function resetSmartBox(btn) {
-            const originalText = btn.innerHTML;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Resetting...';
-            btn.style.opacity = "0.7";
-            
-            setTimeout(() => {
-                btn.innerHTML = '<i class="fa-solid fa-check"></i> Reset Complete';
-                btn.style.borderColor = "var(--accent-green)";
-                btn.style.color = "var(--accent-green)";
-                setTimeout(() => {
-                    btn.innerHTML = originalText;
-                    btn.style.borderColor = "var(--accent-red)";
-                    btn.style.color = "var(--accent-red)";
-                    btn.style.opacity = "1";
-                }, 2000);
-            }, 2000);
-        }
-
-        // --- CHART JS SETUP ---
-        const ctx = document.getElementById('pollutionChart').getContext('2d');
-        
-        const initialLabels = ['10:00', '10:05', '10:10', '10:15', '10:20', '10:25', '10:30', '10:35', '10:40', '10:45'];
-        const initialDataPM = [30, 32, 35, 28, 40, 42, 38, 45, 48, 45];
-        const initialDataNoise = [60, 62, 61, 65, 64, 66, 68, 67, 69, 68];
-
-        const pollutionChart = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: initialLabels,
-                datasets: [
-                    {
-                        label: 'PM 2.5 (µg/m³)',
-                        data: initialDataPM,
-                        borderColor: '#ef4444', // modern red
-                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                        borderWidth: 2,
-                        tension: 0.4,
-                        fill: true
-                    },
-                    {
-                        label: 'Noise (dB)',
-                        data: initialDataNoise,
-                        borderColor: '#10b981', // emerald green
-                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                        borderWidth: 2,
-                        tension: 0.4,
-                        fill: true
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        labels: { color: '#2c3e50', font: { weight: 'bold' } }
-                    }
-                },
-                scales: {
-                    y: {
-                        grid: { color: '#e2e8f0' },
-                        ticks: { color: '#64748b' }
-                    },
-                    x: {
-                        grid: { color: '#e2e8f0' },
-                        ticks: { color: '#64748b' }
-                    }
-                },
-                animation: {
-                    duration: 1000
-                }
-            }
-        });
-
-        // --- LIVE DATA SIMULATION ---
-        function updateDashboard() {
-            // Update KPI Cards
-            const aqiValue = document.getElementById('aqi-value');
-            const noiseValue = document.getElementById('noise-value');
-            const pmValue = document.getElementById('pm25-value');
-
-            // Fluctuate AQI around 112 (+/- 5)
-            aqiValue.innerText = Math.floor(108 + Math.random() * 10);
-            
-            // Fluctuate Noise around 68 (+/- 3)
-            const newNoise = Math.floor(65 + Math.random() * 6);
-            noiseValue.innerText = newNoise + " dB";
-            
-            // Fluctuate PM2.5 around 45 (+/- 4)
-            const newPM = Math.floor(42 + Math.random() * 8);
-            pmValue.innerText = newPM + " µg/m³";
-
-            // Update Chart Data
-            pollutionChart.data.labels.shift();
-            pollutionChart.data.datasets[0].data.shift();
-            pollutionChart.data.datasets[1].data.shift();
-
-            const now = new Date();
-            const timeLabel = now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0');
-            pollutionChart.data.labels.push(timeLabel);
-
-            pollutionChart.data.datasets[0].data.push(newPM);
-            pollutionChart.data.datasets[1].data.push(newNoise);
-
-            pollutionChart.update();
-        }
-
-        setInterval(updateDashboard, 3000);
-
     </script>
 </body>
+
 </html>
