@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Pollution Monitor</title>
+</head>
+
+<body>
+
+<h2>Pollution Prediction</h2>
+
+<input id="co2" placeholder="CO2">
+<input id="nh3" placeholder="NH3">
+<input id="benzene" placeholder="Benzene">
+<input id="alcohol" placeholder="Alcohol">
+<input id="smoke" placeholder="Smoke">
+<input id="noise" placeholder="Noise">
+
+<input id="temp" placeholder="Temperature">
+<input id="humidity" placeholder="Humidity">
+<input id="wind" placeholder="Wind Speed">
+
+<input id="workers" placeholder="Workers">
+<input id="age" placeholder="Worker Age">
+
+<br><br>
+
+<button onclick="predict()">Predict</button>
+
+<h3>Results</h3>
+
+<p>Pollution Level: <span id="pollution"></span></p>
+<p>Future Pollution: <span id="future"></span></p>
+<p>Anomaly Detected: <span id="anomaly"></span></p>
+<p>Worker Risk: <span id="risk"></span></p>
+
+<script src="script.js"></script>
+
+</body>
+</html>
